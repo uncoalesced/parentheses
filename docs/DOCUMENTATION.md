@@ -398,6 +398,8 @@ reference. They were produced by scripts outside the 1.1 code, and readers found
 with how they were scored. See
 [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md) for how published numbers are produced
 now, and [HISTORY.md](../HISTORY.md) for the record of earlier releases.
+The current 1.0 scores are in the [README](../README.md#benchmarks) and the
+[model card](../MODEL_CARD.md#3-evaluation). Most are at or near chance.
 
 Verification in this repository is done with the test suite and the device
 selftest:
@@ -1033,8 +1035,8 @@ Image input, speech output, and speech input are planned for 1.1 (see
    at each new conversation.
 5. Arithmetic without tools. The model is not a calculator. Put a deterministic
    evaluator or a code-execution tool in front of any workflow that depends on
-   exact arithmetic. Benchmark results on arithmetic are in
-   [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md) and [HISTORY.md](../HISTORY.md).
+   exact arithmetic. GSM8K exact match is 0.00 strict and 1.74 flexible; see
+   [Benchmarks](../README.md#benchmarks) and [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md).
 6. Experimental languages. Kannada, Tamil, Telugu, and Malayalam are the
    anchor languages. English is also supported. Tulu (`tcy`), Koya (`kff`), Kuvi
    (`kxv`), and Kolami (`nit`) are experimental: their public validation text is

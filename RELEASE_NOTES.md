@@ -102,7 +102,7 @@ Main pieces:
 
 ### 3. Benchmarks
 
-The benchmark tables published with this release overstated the model, so they have been removed from these notes; see [the benchmark tables](HISTORY.md#the-benchmark-tables-november-2026) in HISTORY.md.
+The benchmark tables published with this release overstated the model, so they have been removed from these notes; see [the benchmark tables](HISTORY.md#the-benchmark-tables-november-2026) in HISTORY.md. Scores from lm-evaluation-harness on full test sets are in the [README](README.md#benchmarks). Most are at or near chance.
 
 ---
 

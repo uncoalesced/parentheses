@@ -26,7 +26,7 @@ When a question is vague, it tends to say "I don't know" when it could have aske
 
 It takes text only. It generates around 20 to 30 tokens per second, which is slow for its size.
 
-Benchmark tables published with 1.0 are not a fair measure of the model. See [HISTORY.md](../HISTORY.md#the-benchmark-tables-november-2026) for what went wrong.
+The benchmark tables first published with 1.0 are not a fair measure of the model and have been replaced. See [HISTORY.md](../HISTORY.md#the-benchmark-tables-november-2026) for what went wrong. The current scores are in the [README](../README.md#benchmarks), and most are at or near chance.
 
 ## Targets for 1.1
 
@@ -43,6 +43,7 @@ These are targets. None of them is met yet.
 
 Done:
 
+- Re-measuring 1.0 with lm-evaluation-harness. The scores are in the [README](../README.md#benchmarks).
 - A clean Python rewrite of the model. Its outputs match 1.0 exactly.
 - Prefill-then-step generation.
 - `ChatSession`, which carries memory between chat turns.
@@ -52,7 +53,6 @@ Done:
 
 In progress:
 
-- Re-measuring 1.0 with lm-evaluation-harness. The run is done. The results are under review and are not published. Numbers will be published only after review and under [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md).
 - How long 1.0 keeps a fact across a conversation.
 - Tokenizer cost per language.
 

@@ -5,7 +5,7 @@
 <h3 align="center">Benchmark protocol</h3>
 
 <p align="center">
-  How every published number for parentheses 1.1 is produced.<br>
+  How every published number for parentheses is produced.<br>
   If a number can't be produced this way, it doesn't get published.
 </p>
 
@@ -21,7 +21,7 @@
 
 The 1.0 release tables came from a script we wrote ourselves. Readers went through it and found real problems. Each benchmark used 30 items. Several were scored by keyword matching. MBPP code was compiled and never run. The headline was the best of four runs, three of them sampled. The comparison tables set those numbers against other labs' full-benchmark scores. The readers were right: the tables measured much less than they appeared to.
 
-So from 1.1 the model is scored by [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness), not by code written in this repository. Our code hands the harness log-probabilities and generated text. The harness decides what is correct.
+So the model is now scored by [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness), not by code written in this repository. Our code hands the harness log-probabilities and generated text. The harness decides what is correct.
 
 <p align="center">
   <img src="figures/benchmark-protocol.svg" alt="Checkpoint, harness run, raw results, review by a person, then the public number" width="820">
@@ -60,7 +60,8 @@ Prompts reach the model exactly as the harness builds them. No chat markers and 
 | Truthfulness | `truthfulqa_mc1`, `truthfulqa_mc2` | varies by question |
 | Reading in five languages | `belebele_eng_Latn`, `belebele_kan_Knda`, `belebele_tam_Taml`, `belebele_tel_Telu`, `belebele_mal_Mlym` | 25% |
 | Maths | `gsm8k` | |
-| Code | `mbpp`, `humaneval` | |
+| Commonsense and other | `winogrande`, `piqa`, `boolq`, `openbookqa`, `xcopa_ta` | 50% for `winogrande`, `piqa` and `xcopa_ta`; 25% for `openbookqa`; 62.2% for `boolq` (always answering yes) |
+| Code | `mbpp`, `humaneval` | not measured |
 
 Task names are checked against the installed harness before each run. A task the harness does not define is dropped, not reimplemented. That is why HaluEval and Terminal-Bench, which appeared in the 1.0 tables, are not here.
 
@@ -72,6 +73,16 @@ python -m parentheses.evaluate --checkpoint weights/model.safetensors --tasks ar
 ```
 
 The runner writes one results file and one samples file per task, in a folder named after the checkpoint's SHA-256. With `--limit N` the file name starts with `SMOKE` and the runner prints a reminder that the numbers are not results.
+
+## The 1.0 run
+
+The scores for parentheses 1.0 are in the [README](../README.md#benchmarks) and the [model card](../MODEL_CARD.md#3-evaluation).
+
+- Harness: lm-evaluation-harness 0.4.14.dev0, git revision `d6de81643928d653435c431bae19945d41d32520`. Full test sets, zero-shot, greedy, one run, float32.
+- Batch size: 16 for the baseline tasks, 8 for the extra tasks, 4 for GSM8K and for the comparison models. It can change the last decimal on log-likelihood tasks.
+- Comparison models (pythia-160m, SmolLM-135M, mamba-130m) ran through the same harness and settings, per rule 10.
+- MBPP and HumanEval are not measured. The harness code scorer refuses to run on Windows, so there is no number.
+- The raw harness output for this run is not yet committed under `eval/results/`, so rule 9 is not yet met for it.
 
 ## Not measured yet
 

@@ -214,7 +214,7 @@ The main lesson of the run is about measurement. A falling training loss on easi
 
 ## How well it works
 
-This guide does not restate benchmark results. Scores from the 1.0 suite were taken on small samples, and several were not comparable with the peer models they were set against, so they are not reproduced here. The benchmark definitions, the sampling protocol (greedy and sampled runs, and how the best and average scores are reported) and the raw results are in [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md). Version history, including what changed between 1.0 and 1.1, is in [HISTORY.md](../HISTORY.md).
+This guide does not restate benchmark results. The scores from the first 1.0 suite were taken on small samples, and several were not comparable with the peer models they were set against, so they are not reproduced here. The current scores, from lm-evaluation-harness on full test sets with one greedy run, are in the [README](../README.md#benchmarks). Most are at or near chance. The protocol is in [BENCHMARK_SPEC.md](BENCHMARK_SPEC.md). Version history, including what changed between 1.0 and 1.1, is in [HISTORY.md](../HISTORY.md).
 
 Qualitatively, the model does well where the training put its effort. Short Python functions such as factorial, palindrome and Fibonacci come out correct in hands-on use. Kannada, Tamil, Telugu and Malayalam answers mostly stay in script and on topic, but they are shallow and sometimes repeat a line. English factual answers are weak. A model of this size produces fluent, specific, wrong answers, and the fluency makes them easy to believe. The `<think>` format is experimental on this checkpoint and tends to restate the question instead of reasoning, so the chat format is the one to use.
 

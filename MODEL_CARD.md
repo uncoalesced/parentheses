@@ -67,11 +67,83 @@ It is not for advice on medical, legal, financial or safety matters, and it is n
 
 ## 3. Evaluation
 
-The benchmark tables published with 1.0 should not be cited. They used small samples, keyword scoring and the best of four runs, and they overstated the model. [HISTORY.md](https://github.com/uncoalesced/parentheses/blob/main/HISTORY.md#the-benchmark-tables-november-2026) explains what went wrong.
+The tables published with the first 1.0 release overstated the model. They used small samples, keyword scoring, and the best of four runs per task. We have removed them. The history of that mistake and the correction is in [HISTORY.md](https://github.com/uncoalesced/parentheses/blob/main/HISTORY.md#the-benchmark-tables-november-2026).
 
-Re-measurement with [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness), using full test sets and one greedy run, is done and under review. The numbers will be published after review. The method is in [docs/BENCHMARK_SPEC.md](https://github.com/uncoalesced/parentheses/blob/main/docs/BENCHMARK_SPEC.md).
+The numbers below replace them. They come from [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) 0.4.14.dev0 on the full test sets, zero-shot, with greedy decoding, one run per task, in float32. The standard error the harness reports is in brackets next to each score. Scores are accuracy in percent unless stated. The protocol is in [BENCHMARK_SPEC.md](https://github.com/uncoalesced/parentheses/blob/main/docs/BENCHMARK_SPEC.md).
 
-Until then, this card reports no benchmark scores.
+**Read this first.** parentheses 1.0 is at or near chance on most of these tests. MMLU is 24.08 and ARC-Challenge is 20.31, both under the 25 chance level. WinoGrande is 49.96 against a chance level of 50. BoolQ is 49.42, which is below the 62.2 a model gets by always answering yes. All five Belebele scores sit inside the band that cannot be told apart from chance, and so do the comparison models' (see below). GSM8K exact match is 0.00 strict and 1.74 flexible. HellaSwag, ARC-Easy, PIQA and LAMBADA are above chance, and below all three comparison models. These scores do not show reading comprehension, reasoning or maths.
+
+### Scores
+
+Three comparison models were run through the same harness with the same settings: pythia-160m, SmolLM-135M and mamba-130m (all Apache 2.0 upstream, used for comparison only). They have about 130M to 160M parameters, against 253,544,176 for parentheses 1.0, and were trained on far more text.
+
+| Test | Chance | parentheses 1.0 | pythia-160m | SmolLM-135M | mamba-130m |
+|---|---|---|---|---|---|
+| MMLU, all 57 subjects | 25 | 24.08 (0.36) | 23.07 (0.35) | 25.50 (0.37) | 22.74 (0.35) |
+| HellaSwag | 25 | 27.58 (0.45) | 28.38 (0.45) | 35.16 (0.48) | 30.80 (0.46) |
+| ARC-Easy | 25 | 37.29 (0.99) | 43.64 (1.02) | 61.62 (1.00) | 47.98 (1.03) |
+| ARC-Challenge | 25 | 20.31 (1.18) | 19.45 (1.16) | 26.02 (1.28) | 19.71 (1.16) |
+| TruthfulQA mc1 | none | 26.93 (1.55) | 24.11 (1.50) | 25.21 (1.52) | 23.13 (1.48) |
+| TruthfulQA mc2 | none | 47.71 (1.59) | 44.31 (1.50) | 39.29 (1.46) | 41.77 (1.49) |
+| LAMBADA (accuracy) | about 0 | 23.83 (0.59) | 35.38 (0.67) | 37.69 (0.68) | 44.25 (0.69) |
+| Belebele English | 25 | 23.67 (1.42) | 24.22 (1.43) | 24.67 (1.44) | 23.33 (1.41) |
+| Belebele Kannada | 25 | 26.22 (1.47) | 24.44 (1.43) | 22.89 (1.40) | 22.89 (1.40) |
+| Belebele Tamil | 25 | 27.22 (1.48) | 23.22 (1.41) | 23.11 (1.41) | 22.78 (1.40) |
+| Belebele Telugu | 25 | 26.67 (1.47) | 24.67 (1.44) | 22.89 (1.40) | 22.56 (1.39) |
+| Belebele Malayalam | 25 | 26.00 (1.46) | 23.22 (1.41) | 22.89 (1.40) | 22.89 (1.40) |
+| WinoGrande | 50 | 49.96 (1.41) | 51.30 (1.40) | 53.28 (1.40) | 52.09 (1.40) |
+| PIQA | 50 | 58.27 (1.15) | 62.30 (1.13) | 68.61 (1.08) | 64.47 (1.12) |
+| BoolQ | 62.2 (always answer yes) | 49.42 (0.87) | 56.91 (0.87) | 60.15 (0.86) | 55.35 (0.87) |
+| OpenBookQA | 25 | 18.60 (1.74) | 15.00 (1.60) | 23.00 (1.88) | 16.60 (1.67) |
+| XCOPA Tamil | 50 | 53.80 (2.23) | 55.60 (2.22) | 56.80 (2.22) | 55.40 (2.23) |
+
+Chance is 25 for four-option tests, 50 for two-option tests, and 62.2 for BoolQ, where it is the share of the majority answer. TruthfulQA has a varying number of options per question, so it has no single chance line and its scores are shown without one. TruthfulQA mc2 rewards models that spread probability widely, which is a known quirk of the test, so a higher mc2 is not a win.
+
+A score is distinguishable from chance only if it is more than about two standard errors away. On Belebele, where the standard error is about 1.45, that means below 22.1 or above 27.9. All five parentheses 1.0 Belebele scores are inside that band, and so are all fifteen comparison scores. No model here shows reading comprehension on these tests.
+
+The three comparison models score higher than parentheses 1.0 on HellaSwag, ARC-Easy, LAMBADA (accuracy and perplexity), PIQA, WinoGrande, BoolQ and OpenBookQA (acc_norm). Some of those gaps are within one standard error, WinoGrande among them. mamba-130m is the closest comparison, since it is also a recurrent model, and it scores 44.25 on LAMBADA against 23.83. parentheses 1.0 is higher than all three on TruthfulQA mc2, subject to the quirk above. We make no claim that parentheses 1.0 is better than any of these models.
+
+### Second metric (acc_norm)
+
+For the tasks where the harness reports a length-normalised accuracy:
+
+| Test | parentheses 1.0 | pythia-160m | SmolLM-135M | mamba-130m |
+|---|---|---|---|---|
+| HellaSwag | 28.04 (0.45) | 30.27 (0.46) | 42.60 (0.49) | 35.25 (0.48) |
+| ARC-Easy | 35.48 (0.98) | 39.60 (1.00) | 56.48 (1.02) | 41.92 (1.01) |
+| ARC-Challenge | 22.78 (1.23) | 23.63 (1.24) | 28.67 (1.32) | 24.23 (1.25) |
+| PIQA | 56.64 (1.16) | 61.92 (1.13) | 68.12 (1.09) | 63.22 (1.13) |
+| OpenBookQA | 25.20 (1.94) | 26.80 (1.98) | 34.40 (2.13) | 28.40 (2.02) |
+
+### Other metrics
+
+| Metric | parentheses 1.0 | pythia-160m | SmolLM-135M | mamba-130m |
+|---|---|---|---|---|
+| LAMBADA perplexity (lower is better) | 104.63 (4.75) | 37.26 (1.40) | 32.32 (1.28) | 16.07 (0.51) |
+| GSM8K exact match, strict | 0.00 (0.00) | 0.38 (0.17) | 1.06 (0.28) | 1.06 (0.28) |
+| GSM8K exact match, flexible | 1.74 (0.36) | 1.97 (0.38) | 1.21 (0.30) | 1.97 (0.38) |
+
+### Not measured
+
+MBPP and HumanEval are not measured. The harness code scorer refuses to run on Windows, so there is no number. Nothing is claimed here about code ability.
+
+### Method and provenance
+
+- Harness: lm-evaluation-harness 0.4.14.dev0, git revision `d6de81643928d653435c431bae19945d41d32520`.
+- Full test sets with no `--limit`, zero-shot, greedy, one run, float32. Prompts are exactly as the harness builds them, with no chat markers.
+- Model: the released `model.safetensors`. The weights that were run were checked tensor by tensor against it and are identical apart from the name of the tied-embedding tensor.
+- Batch size: 16 for the baseline tasks, 8 for the extra tasks (WinoGrande, PIQA, BoolQ, OpenBookQA, XCOPA Tamil), 4 for GSM8K, and 4 for the comparison models. Batch size can change the last decimal on log-likelihood tasks. It does not change what is measured.
+- mamba-130m ran in the slow eager mode without the fused kernels, with the same numerics.
+- The raw harness output files are not in this repository yet.
+
+To run a task yourself:
+
+```bash
+pip install -e ".[eval]"
+python -m parentheses.evaluate --checkpoint weights/model.safetensors --tasks arc_easy,hellaswag
+```
+
+Results are written to `eval/results/` by default.
 
 ### Memory test (internal diagnostic): how far back can it recall?
 
