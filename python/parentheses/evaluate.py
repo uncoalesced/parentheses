@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -40,6 +41,20 @@ def harness_revision() -> str:
         return "unknown"
 
 
+def _sanitize_label(raw: str) -> str:
+    clean = re.sub(r"[^A-Za-z0-9._+-]", "_", raw).strip("._")
+    return (clean or "eval")[:80]
+
+
+def _scrub_command(raw_argv: list[str], checkpoint: str, output: str) -> str:
+    def scrub(arg: str) -> str:
+        arg = arg.replace(checkpoint, "<checkpoint>")
+        if output and output != "eval/results":
+            arg = arg.replace(output, "<output>")
+        return arg
+    return "python -m parentheses.evaluate " + " ".join(scrub(a) for a in raw_argv)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--checkpoint", required=True)
@@ -65,7 +80,7 @@ def main(argv=None) -> int:
         confirm_run_unsafe_code=args.allow_code_execution,
     )
 
-    label = (args.label or "+".join(tasks))[:80]
+    label = _sanitize_label(args.label or "+".join(tasks))
     if args.limit:
         label = f"SMOKE-limit{args.limit}-{label}"
     out_dir = Path(args.output) / checkpoint_sha
@@ -73,9 +88,9 @@ def main(argv=None) -> int:
 
     samples = results.pop("samples", {})
     record = {
-        # The checkpoint path is local; hide it in both "--checkpoint p" and "--checkpoint=p" forms.
-        "command": "python -m parentheses.evaluate " + " ".join(
-            a.replace(args.checkpoint, "<checkpoint>") for a in (argv or sys.argv[1:])),
+        # Local paths are scrubbed in both "--flag p" and "--flag=p" forms.
+        "command": _scrub_command(list(argv if argv is not None else sys.argv[1:]),
+                                  args.checkpoint, args.output),
         "date": datetime.date.today().isoformat(),
         "harness_version": lm_eval.__version__,
         "harness_revision": args.harness_revision or harness_revision(),

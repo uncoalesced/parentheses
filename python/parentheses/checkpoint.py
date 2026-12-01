@@ -76,8 +76,10 @@ def load_model(path: PathLike, device: Union[str, torch.device] = "cpu",
                dtype: Optional[torch.dtype] = None, **config_overrides) -> Parentheses:
     """Build a model shaped like the checkpoint and load it. Returned in eval mode."""
     state, _ = load_state(path)
-    model = Parentheses(SlabConfig.from_state_dict(state, **config_overrides))
-    missing, unexpected = model.load_state_dict(state, strict=False)
+    cfg = SlabConfig.from_state_dict(state, **config_overrides)
+    with torch.device("meta"):
+        model = Parentheses(cfg)
+    missing, unexpected = model.load_state_dict(state, strict=False, assign=True)
     # The output head shares the embedding matrix, so a file may leave it out.
     if set(missing) - {"head.weight"} or unexpected:
         raise ValueError(f"checkpoint does not fit: missing {sorted(missing)}, "

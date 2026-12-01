@@ -139,15 +139,15 @@ class ChatSession:
                                      else self.default_stops()))
         out: List[int] = []
         history: List[int] = []
-        scores = self.next_logits
+        raw_scores = self.next_logits
         g = self.stepper
         if g is not None:
             g.load_states(self.states, prev_eot=self._prev_eot)
         try:
             for _ in range(max_new_tokens):
-                scores = scores.float().clone()
-                _block_repeated_ngrams(scores, history, no_repeat_ngram_size)
-                next_id = sample_next(scores, temperature, top_k, min_p)
+                work_scores = raw_scores.float().clone()
+                _block_repeated_ngrams(work_scores, history, no_repeat_ngram_size)
+                next_id = sample_next(work_scores, temperature, top_k, min_p)
                 if next_id in stops:
                     break
                 out.append(next_id)
@@ -155,15 +155,15 @@ class ChatSession:
                 if on_token is not None:
                     on_token(next_id)
                 if g is None:
-                    scores = self.feed_one(next_id)
+                    raw_scores = self.feed_one(next_id)
                 else:
-                    scores = g.step(next_id)        # static buffer; cloned at the loop top
+                    raw_scores = g.step(next_id)    # static buffer; cloned on next use/exit
                     self.ids_seen.append(next_id)
         finally:
             # The graph holds the state while decoding; copy it back, even after Ctrl-C.
             if g is not None and out:
                 self.states = g.read_states()
-                self.next_logits = scores.clone()
+                self.next_logits = raw_scores.clone()
         return out
 
     def reply(self, message: Union[str, Sequence[int]], lang: Optional[str] = None, **kw) -> List[int]:

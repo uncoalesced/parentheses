@@ -236,10 +236,13 @@ class SelectiveLinearAttention(nn.Module):
         u_padded = torch.cat([history, u], dim=1)                          # (B, T + K - 1, 3D)
         doc_before = doc[:, :1] - reset[:, :1].to(doc.dtype)
         doc_padded = torch.cat([doc_before.expand(B, K - 1), doc], dim=1)
-        taps = u_padded.unfold(1, K, 1)                                    # (B, T, 3D, K)
-        tap_doc = doc_padded.unfold(1, K, 1)                               # (B, T, K)
-        tap_ok = (tap_doc == tap_doc[:, :, -1:]).unsqueeze(2).to(u.dtype)
-        u_conv = (taps * tap_ok * self.conv_weight.squeeze(1)).sum(-1) + self.conv_bias
+        w = self.conv_weight.squeeze(1)                                    # (3D, K)
+        tap_ok = (doc_padded[:, :T] == doc).unsqueeze(-1).to(u.dtype)
+        u_conv = (u_padded[:, :T] * tap_ok) * w[:, 0]
+        for k in range(1, K - 1):
+            tap_ok = (doc_padded[:, k:k + T] == doc).unsqueeze(-1).to(u.dtype)
+            u_conv = u_conv + (u_padded[:, k:k + T] * tap_ok) * w[:, k]
+        u_conv = u_conv + u * w[:, K - 1] + self.conv_bias
 
         q, k, v, v0_out = self._split(u_conv, v0)
         beta, log_alpha = self._gates(x_ctrl)

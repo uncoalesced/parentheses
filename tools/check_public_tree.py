@@ -52,22 +52,55 @@ def word_patterns() -> list[tuple[str, re.Pattern[str]]]:
     return [("blocked name", re.compile(r"\b" + re.escape(w) + r"\b", re.I)) for w in words]
 
 
+def read_staged_blobs(rels: list[str]) -> dict[str, bytes]:
+    """Read staged index blobs in one git call so pre-commit checks what will be committed."""
+    if not rels:
+        return {}
+    req = "".join(f":{r}\n" for r in rels).encode("utf-8")
+    proc = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"],
+                          input=req, capture_output=True, check=True)
+    buf = proc.stdout
+    out: dict[str, bytes] = {}
+    pos = 0
+    for rel in rels:
+        nl = buf.index(b"\n", pos)
+        header = buf[pos:nl].decode("utf-8", errors="replace").split()
+        pos = nl + 1
+        if len(header) >= 2 and header[1] == "missing":
+            continue
+        size = int(header[2])
+        out[rel] = buf[pos:pos + size]
+        pos += size + 1  # trailing newline
+    return out
+
+
 def main() -> int:
     scan_all = "--all" in sys.argv[1:]
     patterns = PATTERNS + word_patterns()
     files = tracked_files(scan_all)
     hits = 0
+    candidates: list[tuple[Path, str]] = []
     for path in files:
         rel = path.relative_to(ROOT).as_posix()
         if rel.startswith(("private/", ".claude/")):
             print(f"{rel}: private file is tracked")
             hits += 1
             continue
-        if not path.is_file() or path.resolve() == SELF:
+        if path.resolve() == SELF or path.suffix.lower() in BINARY_SUFFIXES:
             continue
-        if path.suffix.lower() in BINARY_SUFFIXES or path.stat().st_size > MAX_BYTES:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        candidates.append((path, rel))
+
+    staged = {} if scan_all else read_staged_blobs([rel for _, rel in candidates])
+    for path, rel in candidates:
+        if scan_all:
+            if not path.is_file() or path.stat().st_size > MAX_BYTES:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+        else:
+            blob = staged.get(rel)
+            if blob is None or len(blob) > MAX_BYTES:
+                continue
+            text = blob.decode("utf-8", errors="replace")
         for lineno, line in enumerate(text.splitlines(), 1):
             for label, pattern in patterns:
                 if pattern.search(line):

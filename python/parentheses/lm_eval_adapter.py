@@ -24,6 +24,7 @@ from lm_eval.api.registry import register_model
 from . import TOKENIZER_PATH
 from .chat import pick_device
 from .checkpoint import load_model
+from .model import sample_next
 
 
 @register_model("parentheses")
@@ -36,9 +37,16 @@ class ParenthesesLM(TemplateLM):
         self._device = torch.device(pick_device(device or "auto"))
         self.model = load_model(checkpoint, device=self._device, dtype=getattr(torch, dtype))
         self.tokenizer = Tokenizer.from_file(str(tokenizer or TOKENIZER_PATH))
-        self.batch_size = int(batch_size) if str(batch_size).isdigit() else 8
+        if isinstance(batch_size, str):
+            parsed_bs = int(batch_size) if batch_size.isdigit() else 8
+        else:
+            parsed_bs = int(batch_size)
+        if parsed_bs < 1:
+            raise ValueError(f"batch_size must be >= 1, got {batch_size!r}")
+        self.batch_size = parsed_bs
         self.max_length = int(max_length or self.model.cfg.block_size)
         self.max_gen_toks = int(max_gen_toks)
+        self._stepper = None
 
     # -- harness plumbing ---------------------------------------------------
 
@@ -116,9 +124,17 @@ class ParenthesesLM(TemplateLM):
 
     # -- generation ---------------------------------------------------------
 
+    def _get_stepper(self):
+        if self._stepper is None and self._device.type == "cuda":
+            from .graph_step import GraphStepper
+            self._stepper = GraphStepper(self.model)
+        return self._stepper
+
     @torch.no_grad()
     def generate_until(self, requests, disable_tqdm: bool = False) -> List[str]:
         outputs = []
+        eot = self.eot_token_id
+        stepper = self._get_stepper()
         for context, gen_kwargs in tqdm([r.args for r in requests], disable=disable_tqdm,
                                         desc="Generating"):
             kwargs = dict(gen_kwargs or {})
@@ -129,15 +145,34 @@ class ParenthesesLM(TemplateLM):
             if not kwargs.get("do_sample", False):
                 temperature = 0.0
 
-            ids = self.tok_encode(context)[-(self.max_length - max_new):] or [self.eot_token_id]
+            keep = max(1, self.max_length - max_new)
+            ids = self.tok_encode(context)[-keep:] or [eot]
             prompt = torch.tensor([ids], dtype=torch.long, device=self._device)
+            logits, states = self.model.forward_with_state(prompt)
+            scores = logits[0, -1]
+            prev_eot = int(ids[-1]) == eot
+            if stepper is not None:
+                stepper.load_states(states, prev_eot=prev_eot)
+
+            stop_window = max(32, max((len(s.encode("utf-8")) for s in until), default=0) + 16)
             produced: List[int] = []
-            text = ""
-            for token in self.model.stream(prompt, max_new_tokens=max_new, temperature=temperature):
-                produced.append(token)
-                text = self.tok_decode(produced)
-                if any(stop in text for stop in until):
+            for _ in range(max_new):
+                next_id = sample_next(scores, temperature)
+                if next_id == eot:
                     break
+                produced.append(next_id)
+                if until:
+                    tail = self.tok_decode(produced[-stop_window:])
+                    if any(stop in tail for stop in until):
+                        break
+                if stepper is not None:
+                    scores = stepper.step(next_id)
+                else:
+                    tok = torch.tensor([next_id], dtype=torch.long, device=self._device)
+                    step_logits, states = self.model.step(tok, states, boundary=prev_eot)
+                    scores, prev_eot = step_logits[0], next_id == eot
+
+            text = self.tok_decode(produced)
             for stop in until:
                 text = text.split(stop)[0]
             outputs.append(text)

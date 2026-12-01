@@ -23,7 +23,7 @@ import argparse
 import csv
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
@@ -47,7 +47,8 @@ def read_rows(path: Path) -> List[dict]:
                 continue                                   # a line cut off when nvidia-smi was stopped
             rec = dict(zip(header, raw))
             try:
-                t = datetime.strptime(rec["timestamp"], TIME_FORMAT).timestamp()
+                t = datetime.strptime(rec["timestamp"], TIME_FORMAT).replace(
+                    tzinfo=timezone.utc).timestamp()
             except ValueError:
                 continue
             rows.append({"t": t, "watts": _num(rec.get("power.draw")),

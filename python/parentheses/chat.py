@@ -88,6 +88,8 @@ def main(argv: Optional[list] = None) -> None:
     ap.add_argument("--checkpoint", default="weights/model.safetensors",
                     help="model.safetensors, or the folder that holds it")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu (auto tries them in that order)")
+    ap.add_argument("--dtype", default="float32", choices=("float32", "bfloat16", "float16"),
+                    help="weight precision (float32 is the tested reference; bfloat16 is faster on GPU)")
     ap.add_argument("--lang", default="auto", choices=("auto",) + LANGS)
     ap.add_argument("--format", default="chat", choices=("chat", "base"),
                     help="chat wraps the message in the chat template; base just continues your text")
@@ -108,9 +110,10 @@ def main(argv: Optional[list] = None) -> None:
 
     from tokenizers import Tokenizer
     device = pick_device(args.device)
+    dtype = getattr(torch, args.dtype)
     ckpt = resolve_checkpoint(args.checkpoint)
-    print(f"loading {ckpt} on {device} ...", flush=True)
-    model = load_model(ckpt, device=device)
+    print(f"loading {ckpt} on {device} ({args.dtype}) ...", flush=True)
+    model = load_model(ckpt, device=device, dtype=dtype)
     tok = Tokenizer.from_file(str(TOKENIZER_PATH))
     print(f"parentheses, {model.num_params() / 1e6:.2f}M parameters, device {device}, "
           f"language {args.lang}, format {args.format}"

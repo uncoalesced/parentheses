@@ -34,11 +34,16 @@ class SlabConfig:
     @classmethod
     def from_state_dict(cls, state: dict, **overrides) -> "SlabConfig":
         """Read the shape off a checkpoint's tensors."""
+        if "tok_emb.weight" not in state:
+            raise ValueError("checkpoint is missing tok_emb.weight")
         vocab_size, n_embd = state["tok_emb.weight"].shape
         layers = {int(k.split(".")[1]) for k in state if k.startswith("blocks.")}
+        if not layers:
+            raise ValueError("checkpoint has no blocks.* tensors")
         n_head = state["blocks.0.attn.alpha_proj.weight"].shape[0]
-        return cls(vocab_size=vocab_size, n_layer=max(layers) + 1, n_head=n_head,
-                   n_embd=n_embd, **overrides)
+        params = dict(vocab_size=vocab_size, n_layer=max(layers) + 1, n_head=n_head, n_embd=n_embd)
+        params.update(overrides)
+        return cls(**params)
 
 
 SLAB_V4_240M = SlabConfig()
