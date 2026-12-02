@@ -66,7 +66,7 @@ def read_staged_blobs(rels: list[str]) -> dict[str, bytes]:
         nl = buf.index(b"\n", pos)
         header = buf[pos:nl].decode("utf-8", errors="replace").split()
         pos = nl + 1
-        if len(header) >= 2 and header[1] == "missing":
+        if len(header) != 3 or header[1] != "blob":
             continue
         size = int(header[2])
         out[rel] = buf[pos:pos + size]

@@ -156,7 +156,7 @@ class ParenthesesLM(TemplateLM):
 
             stop_window = max(32, max((len(s.encode("utf-8")) for s in until), default=0) + 16)
             produced: List[int] = []
-            for _ in range(max_new):
+            for step_idx in range(max_new):
                 next_id = sample_next(scores, temperature)
                 if next_id == eot:
                     break
@@ -165,6 +165,8 @@ class ParenthesesLM(TemplateLM):
                     tail = self.tok_decode(produced[-stop_window:])
                     if any(stop in tail for stop in until):
                         break
+                if step_idx + 1 == max_new:
+                    break
                 if stepper is not None:
                     scores = stepper.step(next_id)
                 else:

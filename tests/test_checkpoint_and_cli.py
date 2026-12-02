@@ -148,9 +148,32 @@ def test_lm_eval_adapter_rejects_zero_batch_size_and_truncates_safely(tmp_path):
 
     lm = ParenthesesLM(checkpoint=str(ckpt), device="cpu", max_length=16, max_gen_toks=16)
 
+    seen_prompt_lens = []
+    step_calls = 0
+    orig_fwd = lm.model.forward_with_state
+    orig_step = lm.model.step
+
+    def spy_fwd(ids, *args, **kwargs):
+        seen_prompt_lens.append(ids.shape[1])
+        return orig_fwd(ids, *args, **kwargs)
+
+    def spy_step(*args, **kwargs):
+        nonlocal step_calls
+        step_calls += 1
+        return orig_step(*args, **kwargs)
+
+    lm.model.forward_with_state = spy_fwd
+    lm.model.step = spy_step
+
     class _Req:
         def __init__(self, *args):
             self.args = args
 
-    out = lm.generate_until([_Req("hello world " * 40, {"until": ["\n"], "max_gen_toks": 4})], disable_tqdm=True)
-    assert isinstance(out, list) and len(out) == 1
+    # Exercise max_new == max_length (16) and max_new > max_length (20); both must clamp keep=1.
+    out = lm.generate_until([
+        _Req("hello world " * 40, {"until": [], "max_gen_toks": 16}),
+        _Req("hello world " * 40, {"until": [], "max_gen_toks": 20}),
+    ], disable_tqdm=True)
+    assert len(out) == 2
+    assert seen_prompt_lens == [1, 1]
+    assert step_calls <= (16 - 1) + (20 - 1)
